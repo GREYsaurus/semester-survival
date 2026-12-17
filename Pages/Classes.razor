@@ -1,0 +1,172 @@
+@page "/classes"
+@inject DataService DataService
+@inject NavigationManager Nav
+
+<h3>Classes</h3>
+
+@if (_showForm)
+{
+    <div class="form-card">
+        <h4>@(_editingClass != null ? "Edit Class" : "Add Class")</h4>
+
+        <div class="field">
+            <label>Name</label>
+            <input @bind="_name" placeholder="e.g. Data Structures" />
+        </div>
+
+        <div class="field">
+            <label>Color</label>
+            <input type="color" @bind="_color" />
+        </div>
+
+        <div class="field">
+            <label>Meeting Days</label>
+            <div class="day-checks">
+                @foreach (var day in Enum.GetValues<DayOfWeek>())
+                {
+                    if (day == DayOfWeek.Saturday || day == DayOfWeek.Sunday) continue;
+                    <label class="day-check @( _selectedDays.Contains(day) ? "checked" : "") ">
+                        <input type="checkbox"
+                               @onchange="e => ToggleDay(day, (bool?)(e.Value ?? false))" />
+                        @day.ToString()[..3]
+                    </label>
+                }
+            </div>
+        </div>
+
+        <div class="field-row">
+            <div class="field">
+                <label>Start</label>
+                <input type="time" @bind="_startTime" />
+            </div>
+            <div class="field">
+                <label>End</label>
+                <input type="time" @bind="_endTime" />
+            </div>
+        </div>
+
+        <div class="form-actions">
+            <button class="btn-primary" @onclick="Save">@(_editingClass != null ? "Update" : "Add")</button>
+            <button class="btn-secondary" @onclick="Cancel">Cancel</button>
+        </div>
+    </div>
+}
+
+@if (!_showForm)
+{
+    <button class="btn-primary btn-full" @onclick="() => BeginAdd()">+ Add Class</button>
+}
+
+<div class="class-list">
+    @foreach (var cls in _classes)
+    {
+        <div class="class-card" style="--card-color: @(cls.Color)">
+            <div class="class-header">
+                <span class="class-name">@cls.Name</span>
+                <div class="class-actions">
+                    <button class="btn-icon" @onclick="() => BeginEdit(cls)" title="Edit">✏️</button>
+                    <button class="btn-icon" @onclick="() => ConfirmDelete(cls)" title="Delete">🗑️</button>
+                </div>
+            </div>
+            <div class="class-meta">
+                <span>@FormatDays(cls.MeetingDays)</span>
+                <span>@cls.StartTime.ToString("HH:mm") – @cls.EndTime.ToString("HH:mm")</span>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    private List<SchoolClass> _classes = [];
+    private bool _showForm;
+    private SchoolClass? _editingClass;
+
+    private string _name = "";
+    private string _color = "#6366f1";
+    private HashSet<DayOfWeek> _selectedDays = [];
+    private TimeOnly _startTime = TimeOnly.Parse("09:00");
+    private TimeOnly _endTime = TimeOnly.Parse("10:30");
+
+    protected override void OnInitialized() => Load();
+
+    private void Load() => _classes = DataService.LoadClasses();
+
+    private void BeginAdd()
+    {
+        ResetForm();
+        _editingClass = null;
+        _showForm = true;
+    }
+
+    private void BeginEdit(SchoolClass cls)
+    {
+        _editingClass = cls;
+        _name = cls.Name;
+        _color = cls.Color;
+        _selectedDays = new(cls.MeetingDays);
+        _startTime = cls.StartTime;
+        _endTime = cls.EndTime;
+        _showForm = true;
+    }
+
+    private void ResetForm()
+    {
+        _name = "";
+        _color = "#6366f1";
+        _selectedDays = [];
+        _startTime = TimeOnly.Parse("09:00");
+        _endTime = TimeOnly.Parse("10:30");
+    }
+
+    private void ToggleDay(DayOfWeek day, bool? checkedVal)
+    {
+        if (checkedVal == true) _selectedDays.Add(day);
+        else _selectedDays.Remove(day);
+    }
+
+    private void Save()
+    {
+        if (string.IsNullOrWhiteSpace(_name)) return;
+
+        var cls = new SchoolClass(
+            Id: _editingClass?.Id ?? Guid.NewGuid(),
+            Name: _name.Trim(),
+            Color: _color,
+            MeetingDays: _selectedDays.OrderBy(d => (int)d).ToList(),
+            StartTime: _startTime,
+            EndTime: _endTime
+        );
+
+        if (_editingClass != null)
+            DataService.UpdateClass(cls);
+        else
+            DataService.AddClass(cls);
+
+        Load();
+        _showForm = false;
+    }
+
+    private void Cancel()
+    {
+        _showForm = false;
+        _editingClass = null;
+    }
+
+    private async Task ConfirmDelete(SchoolClass cls)
+    {
+        var confirmed = await JS.InvokeAsync<bool>("confirm", $"Delete \"{cls.Name}\"?");
+        if (confirmed)
+        {
+            DataService.DeleteClass(cls.Id);
+            Load();
+        }
+    }
+
+    private static string FormatDays(List<DayOfWeek> days)
+    {
+        var ordered = days.OrderBy(d => (int)d).Select(d => d.ToString()[..3]).ToArray();
+        return string.Join(", ", ordered);
+    }
+
+    [Inject] private IJSRuntime JS { get; set; } = default!;
+}

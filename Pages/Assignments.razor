@@ -1,0 +1,195 @@
+@page "/assignments"
+@inject DataService DataService
+
+<h3>Assignments</h3>
+
+@if (_showForm)
+{
+    <div class="form-card">
+        <h4>@(_editingAssignment != null ? "Edit Assignment" : "Add Assignment")</h4>
+
+        <div class="field">
+            <label>Title</label>
+            <input @bind="_title" placeholder="e.g. Homework 3" />
+        </div>
+
+        <div class="field">
+            <label>Class</label>
+            <select @bind="_classId">
+                <option value="@EmptyGuid">-- Select --</option>
+                @foreach (var cls in _classes)
+                {
+                    <option value="@cls.Id">@cls.Name</option>
+                }
+            </select>
+        </div>
+
+        <div class="field">
+            <label>Due Date</label>
+            <input type="date" @bind="_dueDate" />
+        </div>
+
+        <div class="field-row">
+            <div class="field">
+                <label>Est. Hours</label>
+                <input type="number" step="0.5" min="0" @bind="_estHours" />
+            </div>
+            <div class="field">
+                <label>Done</label>
+                <input type="number" step="0.5" min="0" @bind="_hoursDone" />
+            </div>
+        </div>
+
+        <div class="field">
+            <label>Notes</label>
+            <textarea @bind="_notes" rows="2"></textarea>
+        </div>
+
+        <div class="form-actions">
+            <button class="btn-primary" @onclick="Save">@(_editingAssignment != null ? "Update" : "Add")</button>
+            <button class="btn-secondary" @onclick="Cancel">Cancel</button>
+        </div>
+    </div>
+}
+
+@if (!_showForm)
+{
+    <button class="btn-primary btn-full" @onclick="() => BeginAdd()">+ Add Assignment</button>
+}
+
+<div class="assignment-list">
+    @foreach (var a in _assignments.OrderBy(x => x.DueDate).ThenBy(x => x.Title))
+    {
+        var cls = _classes.FirstOrDefault(c => c.Id == a.ClassId);
+        <div class="assignment-card @(a.Done ? "done" : "")" style="--card-color: @(cls?.Color ?? "#888")">
+            <div class="assignment-header">
+                <label class="done-check">
+                    <input type="checkbox" @checked="a.Done" @onchange="() => ToggleDone(a)" />
+                    <span></span>
+                </label>
+                <div class="assignment-info">
+                    <span class="assignment-title">@a.Title</span>
+                    <span class="assignment-class" style="color: @(cls?.Color ?? "#888")">@(cls?.Name ?? "Unknown")</span>
+                </div>
+                <div class="assignment-actions">
+                    <button class="btn-icon" @onclick="() => BeginEdit(a)" title="Edit">✏️</button>
+                    <button class="btn-icon" @onclick="() => ConfirmDelete(a)" title="Delete">🗑️</button>
+                </div>
+            </div>
+            <div class="assignment-meta">
+                <span class="due-date @(IsOverdue(a) ? "overdue" : "")">Due: @a.DueDate.ToString("MMM d")</span>
+                <span>@FormatHours(a)</span>
+            </div>
+            @if (!string.IsNullOrWhiteSpace(a.Notes))
+            {
+                <div class="assignment-notes">@a.Notes</div>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    private List<Assignment> _assignments = [];
+    private List<SchoolClass> _classes = [];
+    private bool _showForm;
+    private Assignment? _editingAssignment;
+
+    private string _title = "";
+    private Guid _classId = Guid.Empty;
+    private DateTime _dueDate = DateTime.Today.AddDays(7);
+    private double _estHours = 1.0;
+    private double _hoursDone = 0.0;
+    private string _notes = "";
+
+    private static readonly Guid EmptyGuid = Guid.Empty;
+
+    protected override void OnInitialized() => Load();
+
+    private void Load()
+    {
+        _classes = DataService.LoadClasses();
+        _assignments = DataService.LoadAssignments();
+    }
+
+    private void BeginAdd()
+    {
+        ResetForm();
+        _editingAssignment = null;
+        _showForm = true;
+    }
+
+    private void BeginEdit(Assignment a)
+    {
+        _editingAssignment = a;
+        _title = a.Title;
+        _classId = a.ClassId;
+        _dueDate = a.DueDate.Date;
+        _estHours = a.EstHours;
+        _hoursDone = a.HoursDone;
+        _notes = a.Notes ?? "";
+        _showForm = true;
+    }
+
+    private void ResetForm()
+    {
+        _title = "";
+        _classId = Guid.Empty;
+        _dueDate = DateTime.Today.AddDays(7);
+        _estHours = 1.0;
+        _hoursDone = 0.0;
+        _notes = "";
+    }
+
+    private void Save()
+    {
+        if (string.IsNullOrWhiteSpace(_title) || _classId == Guid.Empty) return;
+
+        var a = new Assignment(
+            Id: _editingAssignment?.Id ?? Guid.NewGuid(),
+            ClassId: _classId,
+            Title: _title.Trim(),
+            DueDate: _dueDate,
+            EstHours: _estHours,
+            HoursDone: Math.Min(_hoursDone, _estHours),
+            Done: _hoursDone >= _estHours && _estHours > 0,
+            Notes: _notes.Trim()
+        );
+
+        if (_editingAssignment != null)
+            DataService.UpdateAssignment(a);
+        else
+            DataService.AddAssignment(a);
+
+        Load();
+        _showForm = false;
+    }
+
+    private void Cancel()
+    {
+        _showForm = false;
+        _editingAssignment = null;
+    }
+
+    private void ToggleDone(Assignment a)
+    {
+        var updated = a with { Done = !a.Done, HoursDone = !a.Done ? 0 : a.EstHours };
+        DataService.UpdateAssignment(updated);
+        Load();
+    }
+
+    private async Task ConfirmDelete(Assignment a)
+    {
+        var confirmed = await JS.InvokeAsync<bool>("confirm", $"Delete \"{a.Title}\"?");
+        if (confirmed)
+        {
+            DataService.DeleteAssignment(a.Id);
+            Load();
+        }
+    }
+
+    private static bool IsOverdue(Assignment a) => !a.Done && a.DueDate.Date < DateTime.Today;
+
+    private static string FormatHours(Assignment a) => $"{a.HoursDone}/{a.EstHours}h";
+
+    [Inject] private IJSRuntime JS { get; set; } = default!;
+}

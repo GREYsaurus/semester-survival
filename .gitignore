@@ -1,0 +1,17 @@
+## .NET / Visual Studio ##
+bin/
+obj/
+.vs/
+*.user
+*.suo
+publish/
+*.DotSettings.user
+
+## IDE ##
+.idea/
+*.swp
+*.swo
+
+## OS ##
+.DS_Store
+Thumbs.db

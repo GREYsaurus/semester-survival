@@ -1,0 +1,119 @@
+@page "/tonight"
+@inject DataService DataService
+@inject PlannerService Planner
+
+<h3>Tonight</h3>
+
+<div class="free-hours-section">
+    <div class="field">
+        <label>Free hours tonight</label>
+        <input type="number" min="0" max="12" step="0.5" @bind="_freeHours" @bind:after="RebuildPlan" />
+    </div>
+    <div class="quick-buttons">
+        <button class="btn-quick @(_freeHours == 1 ? "active" : "")" @onclick="() => SetHours(1)">1h</button>
+        <button class="btn-quick @(_freeHours == 2 ? "active" : "")" @onclick="() => SetHours(2)">2h</button>
+        <button class="btn-quick @(_freeHours == 3 ? "active" : "")" @onclick="() => SetHours(3)">3h</button>
+        <button class="btn-quick @(_freeHours == 4 ? "active" : "")" @onclick="() => SetHours(4)">4h</button>
+    </div>
+</div>
+
+@if (_plan.Count > 0)
+{
+    <div class="plan-summary">
+        <span>@_totalPlanned.ToString("0.##") hrs planned</span>
+        <span>/ @_freeHours.ToString("0.##") hrs free</span>
+    </div>
+
+    <div class="plan-list">
+        @foreach (var item in _plan)
+        {
+            var cls = _classes.FirstOrDefault(c => c.Id == item.Assignment.ClassId);
+            <div class="plan-card" style="--card-color: @(cls?.Color ?? "#888")">
+                <div class="plan-header">
+                    <span class="plan-title">@item.Assignment.Title</span>
+                    @if (item.IsOverdue)
+                    {
+                        <span class="badge-overdue">Overdue</span>
+                    }
+                </div>
+                <div class="plan-meta">
+                    <span style="color: @(cls?.Color ?? "#888")">@(cls?.Name ?? "Unknown")</span>
+                    <span>@FormatDueDate(item.Assignment.DueDate)</span>
+                </div>
+                <div class="plan-footer">
+                    <span class="plan-hours">@item.HoursTonight.ToString("0.##") hrs tonight</span>
+                    <button class="btn-log" @onclick="() => LogTime(item)">Log time</button>
+                </div>
+            </div>
+        }
+    </div>
+}
+else
+{
+    <p class="empty-state">
+        @if (_freeHours <= 0 && _hasPendingWork)
+        {
+            @("You're done for tonight.")
+        }
+        else
+        {
+            @("Nothing due. Enjoy your night.")
+        }
+    </p>
+}
+
+@code {
+    private double _freeHours = 2.0;
+    private List<PlanItem> _plan = [];
+    private List<SchoolClass> _classes = [];
+    private double _totalPlanned => _plan.Sum(p => p.HoursTonight);
+    private bool _hasPendingWork;
+
+    protected override void OnInitialized()
+    {
+        var settings = DataService.LoadSettings();
+        _freeHours = settings.DefaultFreeHours;
+        RebuildPlan();
+    }
+
+    private void SetHours(double hours)
+    {
+        _freeHours = hours;
+        RebuildPlan();
+    }
+
+    private void RebuildPlan()
+    {
+        _classes = DataService.LoadClasses();
+        var assignments = DataService.LoadAssignments();
+        _hasPendingWork = assignments.Any(a => !a.Done && (a.EstHours - a.HoursDone) > 0);
+        _plan = Planner.BuildPlan(assignments, _freeHours, DateTime.Now);
+    }
+
+    private void LogTime(PlanItem item)
+    {
+        var a = item.Assignment;
+        var newDone = a.HoursDone + item.HoursTonight;
+        var updated = a with
+        {
+            HoursDone = Math.Min(newDone, a.EstHours),
+            Done = newDone >= a.EstHours && a.EstHours > 0
+        };
+
+        DataService.UpdateAssignment(updated);
+        _freeHours = Math.Max(0, _freeHours - item.HoursTonight);
+        RebuildPlan();
+    }
+
+    private static string FormatDueDate(DateTime due)
+    {
+        var today = DateTime.Today;
+        var days = (due.Date - today).TotalDays;
+
+        if (days < -1) return $"Overdue {-days} days";
+        if (days == -1) return "Overdue 1 day";
+        if (days == 0) return "Due today";
+        if (days == 1) return "Due tomorrow";
+        return $"Due {due.ToString("MMM d")}";
+    }
+}

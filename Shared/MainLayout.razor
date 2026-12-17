@@ -1,0 +1,34 @@
+@inherits LayoutComponentBase
+
+<div class="layout">
+    <main class="content">
+        @Body
+    </main>
+
+    <nav class="bottom-nav">
+        <NavLink href="/tonight" class="nav-item">
+            <span class="nav-content">
+                <span class="nav-icon">🌙</span>
+                <span class="nav-label">Tonight</span>
+            </span>
+        </NavLink>
+        <NavLink href="/week" class="nav-item">
+            <span class="nav-content">
+                <span class="nav-icon">📅</span>
+                <span class="nav-label">Week</span>
+            </span>
+        </NavLink>
+        <NavLink href="/assignments" class="nav-item">
+            <span class="nav-content">
+                <span class="nav-icon">📝</span>
+                <span class="nav-label">Assignments</span>
+            </span>
+        </NavLink>
+        <NavLink href="/classes" class="nav-item">
+            <span class="nav-content">
+                <span class="nav-icon">🎓</span>
+                <span class="nav-label">Classes</span>
+            </span>
+        </NavLink>
+    </nav>
+</div>
