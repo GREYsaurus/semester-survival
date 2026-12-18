@@ -499,3 +499,75 @@ a {
 .nav-item.active {
     color: #6366f1 !important;
 }
+
+/* ── Week page ─────────────────────────────── */
+
+.week-day {
+    margin-bottom: 0.75rem;
+}
+
+.day-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding: 0 2px;
+    margin-bottom: 6px;
+}
+
+.day-label {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: #fff;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+}
+
+.overdue-group .day-label {
+    color: #ef4444;
+}
+
+.day-total {
+    font-size: 0.8rem;
+    color: #999;
+}
+
+.nothing-due {
+    font-size: 0.85rem;
+    color: #666;
+    font-style: italic;
+    padding: 4px 2px;
+}
+
+.week-items {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.week-item {
+    width: 100%;
+    text-align: left;
+    background: #1e1e2e;
+    border: none;
+    border-left: 4px solid var(--card-color);
+    border-radius: 10px;
+    padding: 0.75rem 1rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    color: inherit;
+    font: inherit;
+}
+
+.week-item-main {
+    min-width: 0;
+    flex: 1;
+}
+
+.remaining-hours {
+    font-size: 0.8rem;
+    color: #ccc;
+    white-space: nowrap;
+}

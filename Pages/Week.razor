@@ -1,4 +1,103 @@
 @page "/week"
+@inject DataService DataService
+@inject NavigationManager Nav
 
 <h3>Week</h3>
-<p class="placeholder-text">Coming soon — see everything due in the next 7 days.</p>
+
+@if (_groups.Count == 0)
+{
+    <p class="empty-state">Clear week ahead.</p>
+}
+else
+{
+    @foreach (var group in _groups)
+    {
+        <div class="week-day @(group.IsOverdue ? "overdue-group" : "")">
+            <div class="day-header">
+                <span class="day-label">@group.Label</span>
+                @if (group.Items.Count > 0)
+                {
+                    <span class="day-total">@group.TotalRemaining.ToString("0.##") hrs</span>
+                }
+            </div>
+
+            @if (group.Items.Count == 0)
+            {
+                <p class="nothing-due">Nothing due</p>
+            }
+            else
+            {
+                <div class="week-items">
+                    @foreach (var a in group.Items)
+                    {
+                        var cls = _classes.FirstOrDefault(c => c.Id == a.ClassId);
+                        <button type="button" class="week-item" style="--card-color: @(cls?.Color ?? "#888")" @onclick="() => OpenEdit(a)">
+                            <div class="week-item-main">
+                                <span class="assignment-title">@a.Title</span>
+                                <span class="assignment-class" style="color: @(cls?.Color ?? "#888")">@(cls?.Name ?? "Unknown")</span>
+                            </div>
+                            <span class="remaining-hours">@Remaining(a).ToString("0.##")h left</span>
+                        </button>
+                    }
+                </div>
+            }
+        </div>
+    }
+}
+
+@code {
+    private List<SchoolClass> _classes = [];
+    private List<DayGroup> _groups = [];
+
+    protected override void OnInitialized() => Load();
+
+    private void Load()
+    {
+        _classes = DataService.LoadClasses();
+        var assignments = DataService.LoadAssignments();
+        BuildGroups(assignments);
+    }
+
+    private record DayGroup(string Label, bool IsOverdue, List<Assignment> Items)
+    {
+        public double TotalRemaining => Items.Sum(a => Math.Max(0, a.EstHours - a.HoursDone));
+    }
+
+    private void BuildGroups(List<Assignment> assignments)
+    {
+        _groups = [];
+        var today = DateTime.Today;
+        var unfinished = assignments.Where(a => !a.Done && (a.EstHours - a.HoursDone) > 0).ToList();
+
+        // Overdue group at the top
+        var overdue = unfinished.Where(a => a.DueDate.Date < today)
+                                .OrderBy(a => a.DueDate).ThenBy(a => a.Title).ToList();
+        if (overdue.Count > 0)
+            _groups.Add(new DayGroup("Overdue", true, overdue));
+
+        // Seven-day window: Today .. Today+6
+        for (var i = 0; i < 7; i++)
+        {
+            var day = today.AddDays(i);
+            var items = unfinished.Where(a => a.DueDate.Date == day)
+                                  .OrderBy(a => a.Title).ToList();
+            _groups.Add(new DayGroup(FormatDayLabel(day, today), false, items));
+        }
+
+        // Nothing at all (no overdue and nothing in the window) -> empty state
+        if (_groups.Sum(g => g.Items.Count) == 0)
+            _groups = [];
+    }
+
+    private static string FormatDayLabel(DateTime day, DateTime today)
+    {
+        var diff = (day - today).TotalDays;
+        if (diff == 0) return "Today";
+        if (diff == 1) return "Tomorrow";
+        return day.ToString("ddd, MMM d");
+    }
+
+    private static double Remaining(Assignment a) => Math.Max(0, a.EstHours - a.HoursDone);
+
+    private void OpenEdit(Assignment a) => Nav.NavigateTo($"/assignments?edit={a.Id}");
+}

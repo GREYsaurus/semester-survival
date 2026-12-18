@@ -103,7 +103,19 @@
 
     private static readonly Guid EmptyGuid = Guid.Empty;
 
+    [SupplyParameterFromQuery(Name = "edit")]
+    private Guid? EditId { get; set; }
+
     protected override void OnInitialized() => Load();
+
+    protected override void OnParametersSet()
+    {
+        if (EditId is { } id && !_showForm)
+        {
+            var a = _assignments.FirstOrDefault(x => x.Id == id);
+            if (a != null) BeginEdit(a);
+        }
+    }
 
     private void Load()
     {
