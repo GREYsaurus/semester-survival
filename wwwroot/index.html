@@ -4,7 +4,11 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>SemesterSurvival</title>
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="theme-color" content="#121218" />
+    <title>Semester Survival</title>
     <base href="/" />
     <link rel="preload" id="webassembly" />
     <link rel="stylesheet" href="lib/bootstrap/dist/css/bootstrap.min.css" />
@@ -15,15 +19,23 @@
     <link rel="apple-touch-icon" sizes="512x512" href="icon-512.png" />
     <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png" />
     <script type="importmap"></script>
+    <style>
+        html, body { background: #121218; }
+        #app { display: flex; align-items: center; justify-content: center; min-height: 100dvh; }
+        .app-spinner {
+            width: 36px; height: 36px;
+            border: 3px solid #2a2a3c;
+            border-top-color: #6366f1;
+            border-radius: 50%;
+            animation: app-spin 0.9s linear infinite;
+        }
+        @keyframes app-spin { to { transform: rotate(360deg); } }
+    </style>
 </head>
 
 <body>
     <div id="app">
-        <svg class="loading-progress">
-            <circle r="40%" cx="50%" cy="50%" />
-            <circle r="40%" cx="50%" cy="50%" />
-        </svg>
-        <div class="loading-progress-text"></div>
+        <div class="app-spinner"></div>
     </div>
 
     <div id="blazor-error-ui">
