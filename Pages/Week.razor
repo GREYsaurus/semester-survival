@@ -101,5 +101,5 @@ else
 
     private static double Remaining(Assignment a) => Math.Max(0, a.EstHours - a.HoursDone);
 
-    private void OpenEdit(Assignment a) => Nav.NavigateTo($"/assignments?edit={a.Id}");
+    private void OpenEdit(Assignment a) => Nav.NavigateTo($"assignments?edit={a.Id}");
 }

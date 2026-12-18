@@ -4,5 +4,6 @@
 <PageTitle>Semester Survival</PageTitle>
 
 @code {
-    protected override void OnInitialized() => Nav.NavigateTo("/tonight", forceLoad: false);
+    // Relative so it works under the GitHub Pages subfolder too.
+    protected override void OnInitialized() => Nav.NavigateTo("tonight", forceLoad: false);
 }
