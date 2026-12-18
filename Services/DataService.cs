@@ -103,6 +103,26 @@ public class DataService
         _storage.Set(SettingsKey, settings);
     }
 
+    // --- Backup / maintenance ---
+
+    public void ReplaceAllData(List<SchoolClass> classes, List<Assignment> assignments, Settings settings)
+    {
+        SaveClasses(classes ?? []);
+        SaveAssignments(assignments ?? []);
+        SaveSettings(settings ?? new Settings(DefaultFreeHours: 2.0));
+    }
+
+    public int ClearFinishedAssignments()
+    {
+        var all = LoadAssignments();
+        var removed = all.Count(a => a.Done);
+        all.RemoveAll(a => a.Done);
+        SaveAssignments(all);
+        return removed;
+    }
+
+    public void ResetToSampleData() => SeedData();
+
     // --- Seeding ---
 
     private bool _seeded;

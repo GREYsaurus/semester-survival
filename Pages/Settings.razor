@@ -1,0 +1,141 @@
+@page "/settings"
+@using System.Text.Json
+@using Microsoft.AspNetCore.Components.Forms
+@inject DataService DataService
+@inject IJSRuntime JS
+
+<h3>Settings</h3>
+
+<div class="form-card">
+    <div class="field">
+        <label>Default free hours</label>
+        <input type="number" min="0" max="12" step="0.5" @bind="_defaultFreeHours" />
+    </div>
+    <button class="btn-primary btn-full" @onclick="SaveSettings">Save default</button>
+</div>
+
+<div class="form-card">
+    <h4>Backup</h4>
+    <p class="settings-desc">Download all your classes, assignments, and settings as a JSON file.</p>
+    <button class="btn-primary btn-full" @onclick="ExportBackup">Export backup</button>
+
+    <div class="field import-field">
+        <label class="file-btn">
+            Import backup
+            <InputFile OnChange="OnImportSelected" accept=".json,application/json" />
+        </label>
+    </div>
+</div>
+
+<div class="form-card">
+    <h4>Data</h4>
+    <button class="btn-secondary btn-full" @onclick="ClearFinished">Clear finished assignments</button>
+    <button class="btn-secondary danger btn-full" @onclick="ResetData">Reset to sample data</button>
+</div>
+
+@if (!string.IsNullOrEmpty(_status))
+{
+    <p class="settings-status">@_status</p>
+}
+
+<p class="app-version">Semester Survival v@AppVersion</p>
+
+@code {
+    private const string AppVersion = "1.0.0";
+    private double _defaultFreeHours = 2.0;
+    private string? _status;
+
+    protected override void OnInitialized() => LoadSettings();
+
+    private void LoadSettings()
+    {
+        var s = DataService.LoadSettings();
+        _defaultFreeHours = s.DefaultFreeHours;
+    }
+
+    private void SaveSettings()
+    {
+        DataService.SaveSettings(new SemesterSurvival.Models.Settings(DefaultFreeHours: _defaultFreeHours));
+        _status = "Saved.";
+    }
+
+    private async Task ExportBackup()
+    {
+        var backup = new BackupFile
+        {
+            Version = AppVersion,
+            Classes = DataService.LoadClasses(),
+            Assignments = DataService.LoadAssignments(),
+            Settings = DataService.LoadSettings()
+        };
+        var json = JsonSerializer.Serialize(backup, new JsonSerializerOptions { WriteIndented = true });
+        var filename = $"semester-survival-backup-{DateTime.Now:yyyy-MM-dd}.json";
+        await JS.InvokeVoidAsync("downloadJson", filename, json);
+        _status = $"Exported {filename}.";
+    }
+
+    private async Task OnImportSelected(InputFileChangeEventArgs e)
+    {
+        var file = e.File;
+        if (file == null) return;
+
+        string text;
+        try
+        {
+            using var stream = file.OpenReadStream(5 * 1024 * 1024); // 5 MB cap
+            using var reader = new StreamReader(stream);
+            text = await reader.ReadToEndAsync();
+        }
+        catch (Exception)
+        {
+            _status = "Couldn't read that file.";
+            return;
+        }
+
+        BackupFile? backup;
+        try
+        {
+            backup = JsonSerializer.Deserialize<BackupFile>(text);
+        }
+        catch (Exception)
+        {
+            _status = "That file isn't valid JSON.";
+            return;
+        }
+
+        if (backup == null || backup.Classes == null || backup.Assignments == null)
+        {
+            _status = "That file doesn't look like a Semester Survival backup.";
+            return;
+        }
+
+        var ok = await JS.InvokeAsync<bool>("confirm",
+            $"Import {backup.Classes.Count} classes and {backup.Assignments.Count} assignments? This replaces your current data.");
+        if (ok)
+        {
+            DataService.ReplaceAllData(backup.Classes, backup.Assignments, backup.Settings ?? new SemesterSurvival.Models.Settings(DefaultFreeHours: 2.0));
+            LoadSettings();
+            _status = $"Imported {backup.Classes.Count} classes and {backup.Assignments.Count} assignments.";
+        }
+    }
+
+    private async Task ClearFinished()
+    {
+        var ok = await JS.InvokeAsync<bool>("confirm", "Delete all finished assignments?");
+        if (!ok) return;
+        var removed = DataService.ClearFinishedAssignments();
+        _status = removed == 0
+            ? "No finished assignments to clear."
+            : $"Cleared {removed} finished assignment{(removed == 1 ? "" : "s")}.";
+    }
+
+    private async Task ResetData()
+    {
+        var ok = await JS.InvokeAsync<bool>("confirm",
+            "Reset everything to the sample data? Your current classes and assignments will be replaced.");
+        if (!ok) return;
+        DataService.ResetToSampleData();
+        LoadSettings();
+        _status = "Reset to sample data.";
+    }
+}

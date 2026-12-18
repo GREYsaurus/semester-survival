@@ -620,3 +620,58 @@ a {
         align-items: start;
     }
 }
+
+/* ── Settings page ─────────────────────────────── */
+
+.settings-desc {
+    font-size: 0.85rem;
+    color: #999;
+    margin-bottom: 10px;
+}
+
+.import-field {
+    margin-top: 12px;
+}
+
+.file-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 0.65rem 1.2rem;
+    border-radius: 8px;
+    background: #333;
+    color: #ccc;
+    font-weight: 600;
+    cursor: pointer;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.file-btn input[type="file"] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.btn-secondary.danger {
+    background: #5b2a2a;
+    color: #f0c9c9;
+}
+
+.settings-status {
+    margin-top: 14px;
+    font-size: 0.9rem;
+    color: #6366f1;
+    text-align: center;
+}
+
+.app-version {
+    margin-top: 28px;
+    text-align: center;
+    font-size: 0.8rem;
+    color: #555;
+}
