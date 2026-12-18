@@ -4,63 +4,67 @@
 
 <h3>Tonight</h3>
 
-<div class="free-hours-section">
-    <div class="field">
-        <label>Free hours tonight</label>
-        <input type="number" min="0" max="12" step="0.5" @bind="_freeHours" @bind:after="RebuildPlan" />
-    </div>
-    <div class="quick-buttons">
-        <button class="btn-quick @(_freeHours == 1 ? "active" : "")" @onclick="() => SetHours(1)">1h</button>
-        <button class="btn-quick @(_freeHours == 2 ? "active" : "")" @onclick="() => SetHours(2)">2h</button>
-        <button class="btn-quick @(_freeHours == 3 ? "active" : "")" @onclick="() => SetHours(3)">3h</button>
-        <button class="btn-quick @(_freeHours == 4 ? "active" : "")" @onclick="() => SetHours(4)">4h</button>
-    </div>
-</div>
-
-@if (_plan.Count > 0)
-{
-    <div class="plan-summary">
-        <span>@_totalPlanned.ToString("0.##") hrs planned</span>
-        <span>/ @_freeHours.ToString("0.##") hrs free</span>
+<div class="tonight-grid">
+    <div class="tonight-picker free-hours-section">
+        <div class="field">
+            <label>Free hours tonight</label>
+            <input type="number" min="0" max="12" step="0.5" @bind="_freeHours" @bind:after="RebuildPlan" />
+        </div>
+        <div class="quick-buttons">
+            <button class="btn-quick @(_freeHours == 1 ? "active" : "")" @onclick="() => SetHours(1)">1h</button>
+            <button class="btn-quick @(_freeHours == 2 ? "active" : "")" @onclick="() => SetHours(2)">2h</button>
+            <button class="btn-quick @(_freeHours == 3 ? "active" : "")" @onclick="() => SetHours(3)">3h</button>
+            <button class="btn-quick @(_freeHours == 4 ? "active" : "")" @onclick="() => SetHours(4)">4h</button>
+        </div>
     </div>
 
-    <div class="plan-list">
-        @foreach (var item in _plan)
+    <div class="tonight-plan">
+        @if (_plan.Count > 0)
         {
-            var cls = _classes.FirstOrDefault(c => c.Id == item.Assignment.ClassId);
-            <div class="plan-card" style="--card-color: @(cls?.Color ?? "#888")">
-                <div class="plan-header">
-                    <span class="plan-title">@item.Assignment.Title</span>
-                    @if (item.IsOverdue)
-                    {
-                        <span class="badge-overdue">Overdue</span>
-                    }
-                </div>
-                <div class="plan-meta">
-                    <span style="color: @(cls?.Color ?? "#888")">@(cls?.Name ?? "Unknown")</span>
-                    <span>@FormatDueDate(item.Assignment.DueDate)</span>
-                </div>
-                <div class="plan-footer">
-                    <span class="plan-hours">@item.HoursTonight.ToString("0.##") hrs tonight</span>
-                    <button class="btn-log" @onclick="() => LogTime(item)">Log time</button>
-                </div>
+            <div class="plan-summary">
+                <span>@_totalPlanned.ToString("0.##") hrs planned</span>
+                <span>/ @_freeHours.ToString("0.##") hrs free</span>
             </div>
-        }
-    </div>
-}
-else
-{
-    <p class="empty-state">
-        @if (_freeHours < 0.25 && _hasPendingWork)
-        {
-            @("You're done for tonight.")
+
+            <div class="plan-list">
+                @foreach (var item in _plan)
+                {
+                    var cls = _classes.FirstOrDefault(c => c.Id == item.Assignment.ClassId);
+                    <div class="plan-card" style="--card-color: @(cls?.Color ?? "#888")">
+                        <div class="plan-header">
+                            <span class="plan-title">@item.Assignment.Title</span>
+                            @if (item.IsOverdue)
+                            {
+                                <span class="badge-overdue">Overdue</span>
+                            }
+                        </div>
+                        <div class="plan-meta">
+                            <span style="color: @(cls?.Color ?? "#888")">@(cls?.Name ?? "Unknown")</span>
+                            <span>@FormatDueDate(item.Assignment.DueDate)</span>
+                        </div>
+                        <div class="plan-footer">
+                            <span class="plan-hours">@item.HoursTonight.ToString("0.##") hrs tonight</span>
+                            <button class="btn-log" @onclick="() => LogTime(item)">Log time</button>
+                        </div>
+                    </div>
+                }
+            </div>
         }
         else
         {
-            @("Nothing due. Enjoy your night.")
+            <p class="empty-state">
+                @if (_freeHours < 0.25 && _hasPendingWork)
+                {
+                    @("You're done for tonight.")
+                }
+                else
+                {
+                    @("Nothing due. Enjoy your night.")
+                }
+            </p>
         }
-    </p>
-}
+    </div>
+</div>
 
 @code {
     private double _freeHours = 2.0;

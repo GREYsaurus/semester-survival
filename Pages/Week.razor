@@ -10,6 +10,7 @@
 }
 else
 {
+    <div class="week-grid">
     @foreach (var group in _groups)
     {
         <div class="week-day @(group.IsOverdue ? "overdue-group" : "")">
@@ -43,6 +44,7 @@ else
             }
         </div>
     }
+    </div>
 }
 
 @code {

@@ -46,6 +46,7 @@ a {
     border: none;
     border-radius: 8px;
     padding: 0.65rem 1.2rem;
+    min-height: 44px;
     font-size: 0.95rem;
     font-weight: 600;
     cursor: pointer;
@@ -348,6 +349,7 @@ a {
 
 .btn-quick {
     flex: 1;
+    min-height: 44px;
     padding: 0.4rem 0;
     border-radius: 6px;
     border: 1px solid #444;
@@ -435,6 +437,7 @@ a {
     background: #2a2a3c;
     border: 1px solid #444;
     border-radius: 6px;
+    min-height: 44px;
     padding: 0.35rem 0.75rem;
     color: #ccc;
     font-size: 0.8rem;
@@ -466,10 +469,7 @@ a {
 
 .content {
     flex: 1;
-    padding: 1rem;
-    padding-bottom: 5.5rem;
-    max-width: 600px;
-    margin: 0 auto;
+    padding: calc(1rem + env(safe-area-inset-top, 0px)) 16px 5.5rem;
     width: 100%;
     box-sizing: border-box;
 }
@@ -589,4 +589,34 @@ a {
     font-size: 0.8rem;
     color: #ccc;
     white-space: nowrap;
+}
+
+/* ── Open (foldable inner screen, >= 600px) ─── */
+
+@media (min-width: 600px) {
+    .tonight-grid {
+        display: grid;
+        grid-template-columns: minmax(240px, 300px) 1fr;
+        gap: 24px;
+        align-items: start;
+    }
+
+    .week-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 24px;
+        align-items: start;
+    }
+
+    .week-grid .week-day {
+        margin-bottom: 0;
+    }
+
+    .assignment-list,
+    .class-list {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 24px;
+        align-items: start;
+    }
 }
