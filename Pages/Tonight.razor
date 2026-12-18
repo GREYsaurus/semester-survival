@@ -51,7 +51,7 @@
 else
 {
     <p class="empty-state">
-        @if (_freeHours <= 0 && _hasPendingWork)
+        @if (_freeHours < 0.25 && _hasPendingWork)
         {
             @("You're done for tonight.")
         }
